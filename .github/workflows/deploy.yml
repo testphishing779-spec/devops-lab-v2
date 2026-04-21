@@ -3,27 +3,31 @@ name: Deploy to VM
 on:
   push:
     branches:
-      - main  # Този workflow ще се стартира при push към main branch
+      - main  # Стартира се при push към main
 
 jobs:
   deploy:
-    runs-on: ubuntu-latest  # Използваме последната версия на Ubuntu като runner
+    runs-on: ubuntu-latest  # Работим с Ubuntu runner на GitHub Actions
 
     steps:
+      # Стъпка 1: Checkout на кода от GitHub репозитория
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v4  # Използваме последната версия на actions/checkout за клониране на репото
 
+      # Стъпка 2: Настройка на SSH ключове
       - name: Set up SSH
         run: |
-          mkdir -p ~/.ssh
-          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa
-          chmod 600 ~/.ssh/id_rsa
-          ssh-keyscan -H ${{ secrets.VM_HOST }} >> ~/.ssh/known_hosts
+          mkdir -p ~/.ssh  # Създава директория за SSH ключове
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa  # Използва private key, съхранен в GitHub secrets
+          chmod 600 ~/.ssh/id_rsa  # Задава правилни права за ключа
+          ssh-keyscan -H ${{ secrets.VM_HOST }} >> ~/.ssh/known_hosts  # Добавя публичния ключ на хоста
 
+      # Стъпка 3: Копиране на index.html файл на виртуалната машина
       - name: Copy index.html to VM
         run: |
-          scp index.html ${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}:/var/www/html/index.html
+          scp index.html ${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}:/var/www/html/index.html  # Копиране на файла през SCP
 
+      # Стъпка 4: Рестартиране на приложение на VM (например nginx)
       - name: Restart application on VM
         run: |
-          ssh ${{ secrets.VM_USER }}@${{ secrets.VM_HOST }} "sudo systemctl restart nginx"
+          ssh ${{ secrets.VM_USER }}@${{ secrets.VM_HOST }} "sudo systemctl restart nginx"  # Рестартира nginx сървъра
