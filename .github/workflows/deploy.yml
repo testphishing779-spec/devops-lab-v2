@@ -3,31 +3,33 @@ name: Deploy to VM
 on:
   push:
     branches:
-      - main  # Стартира се при push към main
+      - main  # Този workflow ще се стартира при push към main branch
 
 jobs:
   deploy:
-    runs-on: ubuntu-latest  # Работим с Ubuntu runner на GitHub Actions
+    runs-on: ubuntu-latest  # Използваме последната версия на Ubuntu като runner
 
     steps:
-      # Стъпка 1: Checkout на кода от GitHub репозитория
+      # Стъпка 1: Checkout на кода от репозитория
       - name: Checkout code
-        uses: actions/checkout@v4  # Използваме последната версия на actions/checkout за клониране на репото
+        uses: actions/checkout@v4  # Това клонира последните промени от репото
 
-      # Стъпка 2: Настройка на SSH ключове
+      # Стъпка 2: Настройка на SSH
       - name: Set up SSH
         run: |
           mkdir -p ~/.ssh  # Създава директория за SSH ключове
+          ls -la ~/.ssh  # Проверява дали директорията съществува и какви са правата
           echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa  # Използва private key, съхранен в GitHub secrets
           chmod 600 ~/.ssh/id_rsa  # Задава правилни права за ключа
           ssh-keyscan -H ${{ secrets.VM_HOST }} >> ~/.ssh/known_hosts  # Добавя публичния ключ на хоста
+          ls -la ~/.ssh  # Проверява дали SSH ключът е записан правилно и дали има права
 
-      # Стъпка 3: Копиране на index.html файл на виртуалната машина
+      # Стъпка 3: Копиране на index.html файл на VM
       - name: Copy index.html to VM
         run: |
           scp index.html ${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}:/var/www/html/index.html  # Копиране на файла през SCP
 
-      # Стъпка 4: Рестартиране на приложение на VM (например nginx)
+      # Стъпка 4: Рестартиране на приложение на VM (ако е необходимо)
       - name: Restart application on VM
         run: |
-          ssh ${{ secrets.VM_USER }}@${{ secrets.VM_HOST }} "sudo systemctl restart nginx"  # Рестартира nginx сървъра
+          ssh ${{ secrets.VM_USER }}@${{ secrets.VM_HOST }} "sudo systemctl restart nginx"  # Рестартиране на nginx сървъра (или друг уеб сървър)
