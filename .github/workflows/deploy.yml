@@ -1,0 +1,29 @@
+name: Deploy to VM
+
+on:
+  push:
+    branches:
+      - main  # Този workflow ще се стартира при push към main branch
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest  # Използваме последната версия на Ubuntu като runner
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -H ${{ secrets.VM_HOST }} >> ~/.ssh/known_hosts
+
+      - name: Copy index.html to VM
+        run: |
+          scp index.html ${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}:/var/www/html/index.html
+
+      - name: Restart application on VM
+        run: |
+          ssh ${{ secrets.VM_USER }}@${{ secrets.VM_HOST }} "sudo systemctl restart nginx"
